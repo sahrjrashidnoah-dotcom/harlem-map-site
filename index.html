@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HARLEM: The People Are the Place</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0A0A0A;
+      color: #F5F5F0;
+      overflow-x: hidden;
+    }
+
+    .hero {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      padding: 2rem;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 80%, rgba(196, 30, 58, 0.15) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .hero-label {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: #C41E3A;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      font-weight: 700;
+      line-height: 1.05;
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 span {
+      display: block;
+      font-weight: 300;
+      font-size: 0.45em;
+      color: #999;
+      margin-top: 0.5rem;
+      font-family: 'Inter', sans-serif;
+      letter-spacing: 0.05em;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 2rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #555;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    .locations-section {
+      padding: 4rem 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: #555;
+      margin-bottom: 3rem;
+    }
+
+    .location-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .location-card {
+      border: 1px solid #222;
+      border-radius: 12px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      background: #111;
+    }
+
+    .location-card:hover {
+      border-color: var(--card-color);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    }
+
+    .card-color-bar {
+      height: 4px;
+      background: var(--card-color);
+    }
+
+    .card-content {
+      padding: 1.5rem;
+    }
+
+    .card-category {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--card-color);
+      margin-bottom: 0.75rem;
+    }
+
+    .card-content h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .card-address {
+      font-size: 0.8rem;
+      color: #777;
+      margin-bottom: 1rem;
+    }
+
+    .card-desc {
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: #AAA;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .card-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn-streetview {
+      background: var(--card-color);
+      color: #fff;
+    }
+
+    .btn-streetview:hover {
+      filter: brightness(1.2);
+    }
+
+    .btn-directions {
+      border: 1px solid #333;
+      color: #999;
+    }
+
+    .btn-directions:hover {
+      border-color: #666;
+      color: #fff;
+    }
+
+    .map-section {
+      padding: 2rem;
+      max-width: 1200px;
+      margin: 0 auto 2rem;
+    }
+
+    .map-section .section-label {
+      margin-bottom: 1.5rem;
+    }
+
+    #map {
+      width: 100%;
+      height: 500px;
+      border-radius: 12px;
+      border: 1px solid #222;
+    }
+
+    .route-section {
+      padding: 2rem 2rem 4rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .route-info {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    .route-stat {
+      padding: 1.5rem;
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 12px;
+      min-width: 160px;
+    }
+
+    .route-stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #C41E3A;
+    }
+
+    .route-stat-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #666;
+      margin-top: 0.25rem;
+    }
+
+    .route-steps {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .route-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1rem 0;
+      border-bottom: 1px solid #1A1A1A;
+    }
+
+    .step-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    .step-line {
+      width: 2px;
+      height: 20px;
+      background: #333;
+      margin-left: 5px;
+    }
+
+    .step-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .step-distance {
+      font-size: 0.75rem;
+      color: #666;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 3rem 2rem;
+      border-top: 1px solid #1A1A1A;
+    }
+
+    .footer p {
+      font-size: 0.75rem;
+      color: #444;
+      line-height: 1.8;
+    }
+
+    .footer .credit {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #333;
+      margin-top: 1rem;
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: #111 !important;
+      color: #F5F5F0 !important;
+      border-radius: 10px !important;
+      border: 1px solid #333 !important;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5) !important;
+    }
+
+    .leaflet-popup-tip { background: #111 !important; }
+
+    .leaflet-popup-content {
+      margin: 12px 16px !important;
+      font-family: 'Inter', sans-serif !important;
+      font-size: 13px !important;
+      line-height: 1.5 !important;
+    }
+
+    .leaflet-popup-content strong {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+    }
+
+    .leaflet-popup-content a {
+      color: #C41E3A;
+      text-decoration: none;
+    }
+
+    .leaflet-popup-content a:hover { text-decoration: underline; }
+
+    .leaflet-control-zoom a {
+      background: #111 !important;
+      color: #F5F5F0 !important;
+      border-color: #333 !important;
+    }
+
+    .leaflet-control-attribution {
+      background: rgba(10,10,10,0.8) !important;
+      color: #555 !important;
+    }
+
+    .leaflet-control-attribution a { color: #777 !important; }
+
+    @media (max-width: 600px) {
+      .location-cards { grid-template-columns: 1fr; }
+      #map { height: 350px; }
+      .route-info { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <section class="hero">
+    <div class="hero-label">Bridge Project #3 — Interactive Companion</div>
+    <h1>
+      HARLEM
+      <span>The People Are the Place</span>
+    </h1>
+    <div class="scroll-hint">↓ Scroll to explore</div>
+  </section>
+
+  <section class="locations-section">
+    <div class="section-label">01 — Locations</div>
+    <div class="location-cards">
+
+      <div class="location-card" style="--card-color: #C41E3A;" onclick="flyTo(0)">
+        <div class="card-color-bar"></div>
+        <div class="card-content">
+          <div class="card-category">Culture & Performance</div>
+          <h3>The Apollo Theater</h3>
+          <div class="card-address">253 W 125th St</div>
+          <div class="card-desc">The epicenter of Black artistic expression since 1934. From Ella Fitzgerald's Amateur Night debut to today's live shows, the Apollo has shaped American music and culture from this Harlem stage.</div>
+          <div class="card-actions">
+            <a href="https://www.google.com/maps/@40.8100,-73.9500,3a,75y,0h,90t/data=!3m6!1e1!3m4!1sAF1QipNnKCR3bEj6Y8O7mTMK0m9jWJqMsJZcR0l7GfE!2e10!7i5660!8i2830" target="_blank" class="card-btn btn-streetview">↗ Street View</a>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=40.8100,-73.9500&travelmode=walking" target="_blank" class="card-btn btn-directions">Directions</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="location-card" style="--card-color: #1B4D8E;" onclick="flyTo(1)">
+        <div class="card-color-bar"></div>
+        <div class="card-content">
+          <div class="card-category">Knowledge & Archive</div>
+          <h3>Schomburg Center</h3>
+          <div class="card-address">515 Malcolm X Blvd</div>
+          <div class="card-desc">A research library within the NYPL system dedicated entirely to preserving and celebrating Black history and culture. Houses over 11 million items — manuscripts, photos, recordings, and art.</div>
+          <div class="card-actions">
+            <a href="https://www.google.com/maps/@40.8145,-73.9406,3a,75y,0h,90t/data=!3m6!1e1!3m4!1s0x89c2f5f9b9fcc3c1:0x7c7b3a2a2a2a2a2a!2e0!7i16384!8i8192" target="_blank" class="card-btn btn-streetview">↗ Street View</a>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=40.8145,-73.9406&travelmode=walking" target="_blank" class="card-btn btn-directions">Directions</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="location-card" style="--card-color: #2D6A4F;" onclick="flyTo(2)">
+        <div class="card-color-bar"></div>
+        <div class="card-content">
+          <div class="card-category">Faith & Community</div>
+          <h3>Abyssinian Baptist Church</h3>
+          <div class="card-address">132 Odell Clark Pl (W 138th St)</div>
+          <div class="card-desc">One of the oldest Black churches in the United States, founded in 1808. A spiritual anchor and political force in Harlem for over two centuries — from abolition to civil rights to today.</div>
+          <div class="card-actions">
+            <a href="https://www.google.com/maps/@40.8165,-73.9432,3a,75y,0h,90t/data=!3m6!1e1!3m4!1s0x89c2f5f5b5b5b5b5:0x5c5c5c5c5c5c5c5c!2e0!7i16384!8i8192" target="_blank" class="card-btn btn-streetview">↗ Street View</a>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=40.8165,-73.9432&travelmode=walking" target="_blank" class="card-btn btn-directions">Directions</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="location-card" style="--card-color: #D4A843;" onclick="flyTo(3)">
+        <div class="card-color-bar"></div>
+        <div class="card-content">
+          <div class="card-category">Home & Aspiration</div>
+          <h3>Strivers' Row</h3>
+          <div class="card-address">W 138th–139th St</div>
+          <div class="card-desc">Historic rowhouses built in 1891, home to Harlem's Black elite — doctors, lawyers, artists, musicians. A symbol of aspiration, excellence, and the power of building something that lasts.</div>
+          <div class="card-actions">
+            <a href="https://www.google.com/maps/@40.8163,-73.9410,3a,75y,0h,90t/data=!3m6!1e1!3m4!1s0x89c2f5f5b5b5b5b5:0x5c5c5c5c5c5c5c5c!2e0!7i16384!8i8192" target="_blank" class="card-btn btn-streetview">↗ Street View</a>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=40.8163,-73.9410&travelmode=walking" target="_blank" class="card-btn btn-directions">Directions</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="map-section">
+    <div class="section-label">02 — Navigate</div>
+    <div id="map"></div>
+  </section>
+
+  <section class="route-section">
+    <div class="section-label">03 — Walking Route</div>
+    <div class="route-info">
+      <div>
+        <div class="route-stat">
+          <div class="route-stat-value">4</div>
+          <div class="route-stat-label">Stops</div>
+        </div>
+        <div class="route-stat" style="margin-top: 1rem;">
+          <div class="route-stat-value">~1 mi</div>
+          <div class="route-stat-label">Total Distance</div>
+        </div>
+        <div class="route-stat" style="margin-top: 1rem;">
+          <div class="route-stat-value">~20 min</div>
+          <div class="route-stat-label">Walking Time</div>
+        </div>
+      </div>
+      <div class="route-steps">
+        <div class="route-step">
+          <div>
+            <div class="step-dot" style="background: #C41E3A;"></div>
+            <div class="step-line"></div>
+          </div>
+          <div>
+            <div class="step-name">The Apollo Theater</div>
+            <div class="step-distance">Start here — 125th St</div>
+          </div>
+        </div>
+        <div class="route-step">
+          <div>
+            <div class="step-dot" style="background: #1B4D8E;"></div>
+            <div class="step-line"></div>
+          </div>
+          <div>
+            <div class="step-name">Schomburg Center</div>
+            <div class="step-distance">~0.4 mi north — 10 min walk via Malcolm X Blvd</div>
+          </div>
+        </div>
+        <div class="route-step">
+          <div>
+            <div class="step-dot" style="background: #2D6A4F;"></div>
+            <div class="step-line"></div>
+          </div>
+          <div>
+            <div class="step-name">Abyssinian Baptist Church</div>
+            <div class="step-distance">~0.3 mi north — 6 min walk</div>
+          </div>
+        </div>
+        <div class="route-step">
+          <div>
+            <div class="step-dot" style="background: #D4A843;"></div>
+          </div>
+          <div>
+            <div class="step-name">Strivers' Row</div>
+            <div class="step-distance">~0.1 mi east — 2 min walk — End</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>
+      This map reimagines Harlem not as a grid of streets but as a living archive<br>
+      shaped by the people who walked them.
+    </p>
+    <div class="credit">Sahr Rashid-Noah — Parsons School of Design — Int Studio 2, Spring 2026</div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const locations = [
+      {
+        name: 'The Apollo Theater',
+        category: 'Culture & Performance',
+        lat: 40.8100, lng: -73.9500,
+        color: '#C41E3A',
+        address: '253 W 125th St',
+        streetview: 'https://www.google.com/maps/@40.8100,-73.9500,3a,75y,0h,90t'
+      },
+      {
+        name: 'Schomburg Center',
+        category: 'Knowledge & Archive',
+        lat: 40.8145, lng: -73.9406,
+        color: '#1B4D8E',
+        address: '515 Malcolm X Blvd',
+        streetview: 'https://www.google.com/maps/@40.8145,-73.9406,3a,75y,0h,90t'
+      },
+      {
+        name: 'Abyssinian Baptist Church',
+        category: 'Faith & Community',
+        lat: 40.8165, lng: -73.9432,
+        color: '#2D6A4F',
+        address: '132 Odell Clark Pl',
+        streetview: 'https://www.google.com/maps/@40.8165,-73.9432,3a,75y,0h,90t'
+      },
+      {
+        name: "Strivers' Row",
+        category: 'Home & Aspiration',
+        lat: 40.8163, lng: -73.9410,
+        color: '#D4A843',
+        address: 'W 138th–139th St',
+        streetview: 'https://www.google.com/maps/@40.8163,-73.9410,3a,75y,0h,90t'
+      }
+    ];
+
+    const map = L.map('map', {
+      zoomControl: true,
+      scrollWheelZoom: true
+    }).setView([40.8140, -73.9450], 15);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      maxZoom: 19
+    }).addTo(map);
+
+    function createIcon(color) {
+      return L.divIcon({
+        className: 'custom-marker',
+        html: `<div style="
+          width: 18px; height: 18px;
+          background: ${color};
+          border: 3px solid #F5F5F0;
+          border-radius: 50%;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        "></div>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+        popupAnchor: [0, -14]
+      });
+    }
+
+    const markers = locations.map((loc, i) => {
+      const marker = L.marker([loc.lat, loc.lng], { icon: createIcon(loc.color) }).addTo(map);
+      marker.bindPopup(`
+        <div style="min-width: 180px;">
+          <div style="font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: ${loc.color}; margin-bottom: 4px;">${loc.category}</div>
+          <strong>${loc.name}</strong><br>
+          <span style="color: #777; font-size: 12px;">${loc.address}</span><br>
+          <a href="${loc.streetview}" target="_blank" style="display: inline-block; margin-top: 8px; padding: 4px 10px; background: ${loc.color}; color: #fff; border-radius: 6px; font-size: 11px; font-weight: 500;">↗ Street View</a>
+        </div>
+      `);
+      return marker;
+    });
+
+    const routeCoords = locations.map(l => [l.lat, l.lng]);
+    L.polyline(routeCoords, {
+      color: '#C41E3A',
+      weight: 2,
+      opacity: 0.5,
+      dashArray: '8, 8'
+    }).addTo(map);
+
+    function flyTo(index) {
+      const loc = locations[index];
+      map.flyTo([loc.lat, loc.lng], 17, { duration: 1 });
+      markers[index].openPopup();
+      document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  </script>
+
+</body>
+</html>
